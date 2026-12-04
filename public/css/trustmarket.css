@@ -1,0 +1,60 @@
+/* public/css/trustmarket.css */
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+:root {
+    --tm-navy: #0F172A;
+    --tm-blue-primary: #1E40AF;
+    --tm-blue-light: #3B82F6;
+    --tm-bg-light: #F8FAFC;
+    --tm-card-radius: 12px;
+}
+
+body {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    background-color: var(--tm-bg-light);
+    color: #334155;
+}
+
+/* Custom Status Badges */
+.badge-status-approved, .badge-status-success { background-color: #10B981; color: #fff; } /* Hijau */
+.badge-status-pending { background-color: #F59E0B; color: #fff; } /* Kuning */
+.badge-status-rejected, .badge-status-cancelled { background-color: #EF4444; color: #fff; } /* Merah */
+.badge-status-action-required, .badge-status-revision { background-color: #F97316; color: #fff; } /* Oranye */
+
+.card-custom {
+    border-radius: var(--tm-card-radius);
+    border: 1px solid #E2E8F0;
+    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+}
+
+/* Sidebar Layout Logic */
+#wrapper {
+    display: flex;
+    min-height: 100vh;
+}
+#sidebar-wrapper {
+    min-width: 260px;
+    max-width: 260px;
+    background: var(--tm-navy);
+    color: #fff;
+    transition: all 0.3s ease;
+}
+#sidebar-wrapper.toggled {
+    margin-left: -260px;
+}
+#page-content-wrapper {
+    flex: 1;
+    overflow-x: hidden;
+}
+
+@media (max-width: 768px) {
+    #sidebar-wrapper {
+        margin-left: -260px;
+        position: fixed;
+        z-index: 1050;
+        height: 100vh;
+    }
+    #sidebar-wrapper.toggled {
+        margin-left: 0;
+    }
+}

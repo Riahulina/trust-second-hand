@@ -1,0 +1,150 @@
+<?php
+
+namespace App\Http\Controllers\Auth;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Http;
+use Illuminate\View\View;
+
+class FaceVerificationController extends Controller
+{
+    private function pendingAdmin(Request $request): ?User
+    {
+        $adminId = $request->session()->get('pending_admin_id');
+
+        if (!$adminId) {
+            return null;
+        }
+
+        $admin = User::find($adminId);
+
+        if (!$admin || !$admin->isAdmin() || !$admin->is_active) {
+            $request->session()->forget([
+                'pending_admin_id',
+                'pending_admin_remember',
+            ]);
+
+            return null;
+        }
+
+        return $admin;
+    }
+
+    public function show(Request $request): View|RedirectResponse
+    {
+        if (!$this->pendingAdmin($request)) {
+            return redirect()->route('login')
+                ->withErrors(['email' => 'Silakan login kembali.']);
+        }
+
+        return view('auth.admin-face-verification');
+    }
+
+    public function detect(Request $request): JsonResponse
+    {
+        $admin = $this->pendingAdmin($request);
+
+        if (!$admin) {
+            return response()->json([
+                'error' => 'Sesi login tidak valid. Silakan login kembali.',
+            ], 401);
+        }
+
+        if (empty($request->getContent())) {
+            return response()->json([
+                'error' => 'Gambar kamera tidak ditemukan.',
+            ], 400);
+        }
+
+        try {
+            $response = Http::timeout(15)
+                ->withBody($request->getContent(), 'application/octet-stream')
+                ->post('http://127.0.0.1:5000/admin/detect');
+
+            if (!$response->successful()) {
+                return response()->json([
+                    'error' => 'Layanan verifikasi wajah gagal memproses gambar.',
+                ], 502);
+            }
+
+            $body = ltrim(
+                $response->body(),
+                "\xEF\xBB\xBF \t\n\r\0\x0B"
+            );
+
+            $result = json_decode($body, true);
+
+            if (!is_array($result)) {
+                return response()->json([
+                    'error' => 'Respons layanan verifikasi wajah tidak valid.',
+                ], 502);
+            }
+
+            if (
+                ($result['state'] ?? null) === 'granted' &&
+                ($result['name'] ?? null) === 'dwi'
+            ) {
+                $admin = User::find($admin->id);
+
+                if (!$admin || !$admin->isAdmin() || !$admin->is_active) {
+                    $request->session()->forget([
+                        'pending_admin_id',
+                        'pending_admin_remember',
+                    ]);
+
+                    return response()->json([
+                        'error' => 'Akun admin tidak aktif atau tidak valid.',
+                    ], 403);
+                }
+
+                $remember = (bool) $request->session()->get(
+                    'pending_admin_remember',
+                    false
+                );
+
+                Auth::login($admin, $remember);
+
+                $request->session()->regenerate();
+
+                $request->session()->forget([
+                    'pending_admin_id',
+                    'pending_admin_remember',
+                ]);
+
+                $result['redirect'] = route('admin.dashboard');
+            }
+
+            return response()->json($result);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return response()->json([
+                'error' => 'Layanan verifikasi wajah tidak dapat dihubungi.',
+            ], 503);
+        }
+    }
+
+    public function cancel(Request $request): RedirectResponse
+    {
+        try {
+            Http::timeout(5)->post(
+                'http://127.0.0.1:5000/admin/reset'
+            );
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        $request->session()->forget([
+            'pending_admin_id',
+            'pending_admin_remember',
+        ]);
+
+        return redirect()->route('login')
+            ->with('status', 'Verifikasi wajah dibatalkan.');
+    }
+}
