@@ -249,6 +249,14 @@
                 <span>Subtotal produk</span>
                 <strong>Rp{{ number_format($transaction->subtotal, 0, ',', '.') }}</strong>
             </div>
+            <div>
+                <span>Ongkir</span>
+                <strong>Rp{{ number_format($transaction->shipping_cost, 0, ',', '.') }}</strong>
+            </div>
+            <div>
+                <span>Biaya admin</span>
+                <strong>Rp{{ number_format($transaction->admin_fee, 0, ',', '.') }}</strong>
+            </div>
             <div class="final">
                 <span>Total</span>
                 <strong>Rp{{ number_format($transaction->total_amount, 0, ',', '.') }}</strong>

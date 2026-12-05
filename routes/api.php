@@ -212,6 +212,7 @@ Route::middleware(['auth:sanctum', 'role:buyer'])
         Route::delete('cart', [CartController::class, 'clear']);
 
         // Checkout dan transaksi
+        Route::get('checkout/estimate', [CheckoutController::class, 'estimate']);
         Route::post('checkout', [CheckoutController::class, 'store']);
         Route::get('transactions', [TransactionController::class, 'index']);
         Route::get('transactions/{id}', [TransactionController::class, 'show']);

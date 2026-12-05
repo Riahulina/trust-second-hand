@@ -37,21 +37,85 @@
             <div class="checkout-layout">
                 <div class="checkout-main">
 
-                    <section class="checkout-card handover-card">
+                    <section class="checkout-card">
                         <div class="checkout-section-heading">
-                            <span>🤝</span>
+                            <span>📍</span>
                             <div>
-                                <h2>Informasi Penyerahan Barang</h2>
-                                <p>Pengaturan penyerahan barang dilakukan langsung oleh pembeli dan penjual.</p>
+                                <h2>Alamat Pengiriman</h2>
+                                <p>Ongkir dihitung dari berat barang dan jarak antara kota toko dan alamatmu.</p>
                             </div>
                         </div>
 
-                        <div class="handover-info">
-                            Marketplace tidak mengatur jasa pengiriman, kurir, maupun biaya ongkir.
-                            Setelah pembayaran dikonfirmasi, penjual akan memproses pesanan.
-                            Pembeli dan penjual dapat berkoordinasi secara langsung mengenai
-                            cara penyerahan barang.
-                        </div>
+                        @if ($addresses->isNotEmpty())
+                            <div class="address-picker">
+                                <label for="address_select">Kirim ke alamat</label>
+                                <select id="address_select"
+                                        onchange="window.location='{{ route('buyer.checkout.index') }}?address_id=' + this.value">
+                                    @foreach ($addresses as $addr)
+                                        <option value="{{ $addr->id }}" @selected($address && $address->id === $addr->id)>
+                                            {{ $addr->label }} - {{ $addr->recipient_name }}, {{ $addr->city }}, {{ $addr->province }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                                <input type="hidden" name="address_id" value="{{ $address->id }}">
+                            </div>
+
+                            <div class="address-detail">
+                                <strong>{{ $address->recipient_name }}</strong> ({{ $address->phone }})<br>
+                                {{ $address->full_address }}, Kec. {{ $address->district }},
+                                {{ $address->city }}, {{ $address->province }} {{ $address->postal_code }}
+                            </div>
+                        @else
+                            <div class="handover-info">
+                                Kamu belum punya alamat pengiriman. Tambahkan alamat di bawah untuk melanjutkan checkout.
+                            </div>
+                        @endif
+
+                        <details class="address-new" @if ($addresses->isEmpty() || $errors->has('label') || $errors->has('recipient_name') || $errors->has('province') || $errors->has('full_address')) open @endif>
+                            <summary>+ Tambah alamat baru</summary>
+
+                            <div class="address-grid">
+                                <div>
+                                    <label>Label (Rumah, Kantor)</label>
+                                    <input form="new-address-form" type="text" name="label" value="{{ old('label') }}" required maxlength="50">
+                                </div>
+                                <div>
+                                    <label>Nama penerima</label>
+                                    <input form="new-address-form" type="text" name="recipient_name" value="{{ old('recipient_name') }}" required>
+                                </div>
+                                <div>
+                                    <label>Telepon</label>
+                                    <input form="new-address-form" type="text" name="phone" value="{{ old('phone') }}" required placeholder="081234567890">
+                                </div>
+                                <div>
+                                    <label>Provinsi</label>
+                                    <select form="new-address-form" name="province" required>
+                                        <option value="">Pilih provinsi</option>
+                                        @foreach (array_keys(config('provinces')) as $prov)
+                                            <option value="{{ $prov }}" @selected(old('province') === $prov)>{{ $prov }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div>
+                                    <label>Kota/Kabupaten</label>
+                                    <input form="new-address-form" type="text" name="city" value="{{ old('city') }}" required placeholder="Contoh: Medan">
+                                </div>
+                                <div>
+                                    <label>Kecamatan</label>
+                                    <input form="new-address-form" type="text" name="district" value="{{ old('district') }}" required>
+                                </div>
+                                <div>
+                                    <label>Kode pos</label>
+                                    <input form="new-address-form" type="text" name="postal_code" value="{{ old('postal_code') }}" required maxlength="5" inputmode="numeric">
+                                </div>
+                                <div class="address-full">
+                                    <label>Alamat lengkap</label>
+                                    <textarea form="new-address-form" name="full_address" rows="2" required minlength="10">{{ old('full_address') }}</textarea>
+                                </div>
+                            </div>
+
+                            <button type="submit" form="new-address-form" class="address-save">Simpan alamat</button>
+                        </details>
                     </section>
 
                     @foreach ($checkoutGroups as $group)
@@ -80,6 +144,22 @@
                                 </div>
                             @endforeach
 
+                            <div class="checkout-fee-row">
+                                <span>Subtotal produk</span>
+                                <span>Rp{{ number_format($group['subtotal'], 0, ',', '.') }}</span>
+                            </div>
+                            <div class="checkout-fee-row">
+                                <span>
+                                    Ongkir
+                                    ({{ \App\Services\ShippingCalculator::zoneLabel($group['shipping']['zone']) }},
+                                    {{ $group['shipping']['billable_kg'] }} kg)
+                                </span>
+                                <span>Rp{{ number_format($group['shipping_cost'], 0, ',', '.') }}</span>
+                            </div>
+                            <div class="checkout-fee-row">
+                                <span>Biaya admin</span>
+                                <span>Rp{{ number_format($group['admin_fee'], 0, ',', '.') }}</span>
+                            </div>
                             <div class="checkout-store-total">
                                 <span>Total pesanan toko ini</span>
                                 <strong>
@@ -101,6 +181,14 @@
                                 <span>Subtotal produk</span>
                                 <span>Rp{{ number_format($group['subtotal'], 0, ',', '.') }}</span>
                             </div>
+                            <div>
+                                <span>Ongkir</span>
+                                <span>Rp{{ number_format($group['shipping_cost'], 0, ',', '.') }}</span>
+                            </div>
+                            <div>
+                                <span>Biaya admin</span>
+                                <span>Rp{{ number_format($group['admin_fee'], 0, ',', '.') }}</span>
+                            </div>
                         </div>
                     @endforeach
 
@@ -109,17 +197,22 @@
                         <strong>Rp{{ number_format($grandTotal, 0, ',', '.') }}</strong>
                     </div>
 
-                    <button type="submit" class="checkout-submit">
+                    <button type="submit" class="checkout-submit" @disabled(! $address)>
                         Buat Pesanan
                     </button>
 
                     <p class="checkout-note">
-                        Tidak ada ongkir maupun biaya admin tambahan.
-                        Total pembayaran hanya berdasarkan harga produk.
+                        Total pembayaran = harga produk + ongkir + biaya admin.
+                        Ongkir dihitung dari berat barang dan jarak antar kota.
                         Setiap penjual memiliki transaksi dan pembayaran tersendiri.
                     </p>
                 </aside>
             </div>
+        </form>
+
+        {{-- Form tambah alamat; field-nya berada di dalam kartu alamat lewat atribut form="..." --}}
+        <form id="new-address-form" action="{{ route('buyer.checkout.address.store') }}" method="POST">
+            @csrf
         </form>
     </main>
 @endsection
@@ -205,6 +298,51 @@
     padding-top: 15px;
     font-size: 12px;
 }
+.checkout-fee-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 12px;
+    color: #64748b;
+    font-size: 12px;
+}
+.address-picker { display: grid; gap: 7px; margin-top: 16px; }
+.address-picker label, .address-grid label { color: #64748b; font-size: 11px; font-weight: 700; }
+.address-picker select, .address-grid input, .address-grid select, .address-grid textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--tm-border);
+    border-radius: 9px;
+    font-size: 12px;
+    background: white;
+}
+.address-detail {
+    margin-top: 12px;
+    padding: 13px;
+    border-radius: 10px;
+    background: #f8fafc;
+    font-size: 12px;
+    line-height: 1.7;
+    color: #334155;
+}
+.address-new { margin-top: 16px; }
+.address-new summary { cursor: pointer; color: var(--tm-primary); font-size: 12px; font-weight: 800; }
+.address-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+.address-grid > div { display: grid; gap: 6px; }
+.address-full { grid-column: 1 / -1; }
+.address-save {
+    margin-top: 14px;
+    padding: 10px 18px;
+    border: 0;
+    border-radius: 9px;
+    background: var(--tm-primary);
+    color: white;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+}
+.checkout-submit:disabled { opacity: .5; cursor: not-allowed; }
+@media (max-width: 600px) { .address-grid { grid-template-columns: 1fr; } }
 .checkout-summary { position: sticky; top: 20px; }
 .checkout-summary-store {
     display: grid;

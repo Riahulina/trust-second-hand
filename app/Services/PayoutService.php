@@ -12,8 +12,11 @@ class PayoutService
     /**
      * Membuat antrean pencairan untuk transaksi yang selesai.
      *
-     * Komisi marketplace dihitung 2% dari subtotal barang.
-     * Tidak ada ongkir maupun biaya admin tambahan.
+     * Uang yang diterima penjual:
+     *   barang (setelah potongan refund) + ongkir - komisi marketplace.
+     * Komisi (config marketplace.commission_percent, default 2%) hanya dihitung
+     * dari nilai barang, bukan dari ongkir. Biaya admin yang dibayar pembeli
+     * menjadi pendapatan marketplace dan tidak masuk ke penjual.
      */
     public function createForTransaction(Transaction $tx, float $deduction = 0): ?SellerPayout
     {
@@ -36,8 +39,14 @@ class PayoutService
             2
         );
 
+        // Ongkir diteruskan ke penjual karena penjual yang mengirim barang.
+        $shipping = (float) $tx->shipping_cost;
+
+        // Jumlah kotor = barang + ongkir (sebelum komisi).
+        $grossWithShipping = $gross + $shipping;
+
         // Hak bersih penjual setelah dipotong komisi marketplace.
-        $net = max(0, $gross - $fee);
+        $net = max(0, $grossWithShipping - $fee);
 
         // Mengambil rekening bank utama milik penjual.
         $bank = SellerBankAccount::where('seller_profile_id', $tx->seller_profile_id)
@@ -48,7 +57,7 @@ class PayoutService
             'seller_profile_id' => $tx->seller_profile_id,
             'transaction_id' => $tx->id,
             'seller_bank_account_id' => $bank?->id,
-            'amount' => $gross,
+            'amount' => $grossWithShipping,
             'fee' => $fee,
             'net_amount' => $net,
             'status' => $bank ? 'pending' : 'held',

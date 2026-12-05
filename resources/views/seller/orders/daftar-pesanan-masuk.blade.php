@@ -166,7 +166,10 @@
                             </td>
                             <td class="px-5 py-4">
                                 <p class="font-bold text-slate-700">{{ $order->buyer?->name ?? '-' }}</p>
-                                <p class="mt-0.5 text-xs text-slate-400">{{ $order->shipping_phone ?? '-' }}</p>
+                                <p class="mt-0.5 text-xs text-slate-400">{{ $order->shipping_recipient ?? '-' }} &middot; {{ $order->shipping_phone ?? '-' }}</p>
+                                @if ($order->shipping_address)
+                                    <p class="mt-0.5 max-w-[220px] text-xs text-slate-400">{{ $order->shipping_address }}</p>
+                                @endif
                             </td>
                             <td class="px-5 py-4">
                                 <div class="space-y-1.5">

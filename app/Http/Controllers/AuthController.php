@@ -41,6 +41,7 @@ class AuthController extends Controller
                     'store_name' => $data['store_name'],
                     'store_slug' => $this->uniqueSlug($data['store_name']),
                     'city' => $data['city'] ?? null,
+                    'province' => $data['province'] ?? null,
                 ]);
             } else {
                 Cart::create(['user_id' => $user->id]);

@@ -17,6 +17,7 @@ class SellerProfile extends Model
         'store_logo',
         'store_phone',
         'city',
+        'province',
         'is_store_active',
         'rating_average',
         'rating_count',

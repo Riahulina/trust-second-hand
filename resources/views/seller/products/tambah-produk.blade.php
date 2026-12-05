@@ -131,7 +131,7 @@
             <div class="mt-5 rounded-xl border border-rose-200 bg-[#fff5f6] px-4 py-3">
                 <p class="text-sm leading-relaxed text-slate-700">
                     <span class="font-bold text-[#be405b]">Informasi Komisi:</span>
-                    Marketplace mendapatkan komisi sebesar 2% dari subtotal harga produk pada setiap transaksi yang berhasil selesai. Tidak ada biaya pencairan tambahan.
+                    Marketplace mendapatkan komisi sebesar 2% dari subtotal harga produk pada setiap transaksi yang berhasil selesai, dipotong saat dana masuk ke saldomu. Ongkir yang dibayar pembeli diteruskan ke kamu dan tidak dipotong komisi. Tidak ada biaya pencairan tambahan. Berat produk dipakai untuk menghitung ongkir.
                 </p>
             </div>
         </div>

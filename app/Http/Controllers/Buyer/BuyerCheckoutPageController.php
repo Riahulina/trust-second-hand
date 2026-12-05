@@ -3,11 +3,15 @@
 namespace App\Http\Controllers\Buyer;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\AddressRequest;
+use App\Models\Address;
 use App\Models\Cart;
 use App\Services\CartService;
 use App\Services\CheckoutService;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class BuyerCheckoutPageController extends Controller
@@ -65,35 +69,30 @@ class BuyerCheckoutPageController extends Controller
             }
         }
 
-        $groups = $items->groupBy(
-            fn ($item) => $item->product->seller_profile_id
-        );
+        // Alamat pengiriman: pilihan pembeli, atau alamat utama.
+        $addresses = $user->addresses()->orderByDesc('is_default')->latest('id')->get();
+        $address = $addresses->firstWhere('id', (int) $request->query('address_id'))
+            ?? $addresses->first();
 
         $checkoutGroups = [];
         $grandTotal = 0;
 
-        foreach ($groups as $sellerItems) {
-            $subtotal = 0;
+        if ($address) {
+            $quote = $this->checkoutService->quote(
+                $user,
+                $address,
+                is_array($selectedIds) ? $selectedIds : null
+            );
 
-            foreach ($sellerItems as $item) {
-                $subtotal += (float) $item->product->price * $item->quantity;
-            }
-
-            $checkoutGroups[] = [
-                'seller' => $sellerItems->first()->product->sellerProfile,
-                'items' => $sellerItems,
-                'subtotal' => $subtotal,
-                'shipping' => 0,
-                'admin_fee' => 0,
-                'total' => $subtotal,
-            ];
-
-            $grandTotal += $subtotal;
+            $checkoutGroups = $quote['groups'];
+            $grandTotal = $quote['grand_total'];
         }
 
         return view('buyer.checkout.index', compact(
             'checkoutGroups',
-            'grandTotal'
+            'grandTotal',
+            'addresses',
+            'address'
         ));
     }
 
@@ -101,10 +100,21 @@ class BuyerCheckoutPageController extends Controller
     {
         abort_unless($request->user()?->isBuyer(), 403);
 
+        $data = $request->validate([
+            'address_id' => [
+                'required', 'integer',
+                Rule::exists('addresses', 'id')->where('user_id', $request->user()->id),
+            ],
+        ], [
+            'address_id.required' => 'Alamat pengiriman wajib dipilih.',
+            'address_id.exists' => 'Alamat tidak ditemukan.',
+        ]);
+
         $selectedIds = session('buyer_checkout_cart_item_ids');
 
         $transactions = $this->checkoutService->checkout(
             $request->user(),
+            Address::findOrFail((int) $data['address_id']),
             is_array($selectedIds) ? $selectedIds : null
         );
 
@@ -122,5 +132,29 @@ class BuyerCheckoutPageController extends Controller
             ->route('buyer.payment.show', $transactionIds[0])
             ->with('checkout_transaction_ids', $transactionIds)
             ->with('success', 'Pesanan berhasil dibuat. Silakan lanjutkan pembayaran.');
+    }
+
+    /** Menambah alamat baru langsung dari halaman checkout. */
+    public function storeAddress(AddressRequest $request): RedirectResponse
+    {
+        abort_unless($request->user()?->isBuyer(), 403);
+
+        $user = $request->user();
+        $data = $request->validated();
+
+        $address = DB::transaction(function () use ($user, $data) {
+            // alamat pertama otomatis menjadi alamat utama
+            $isDefault = ! $user->addresses()->exists() || ! empty($data['is_default']);
+
+            if ($isDefault) {
+                $user->addresses()->update(['is_default' => false]);
+            }
+
+            return $user->addresses()->create($data + ['is_default' => $isDefault]);
+        });
+
+        return redirect()
+            ->route('buyer.checkout.index', ['address_id' => $address->id])
+            ->with('success', 'Alamat berhasil ditambahkan.');
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class AddressRequest extends FormRequest
 {
@@ -19,7 +20,7 @@ class AddressRequest extends FormRequest
             'label' => [$req, 'string', 'max:50'],
             'recipient_name' => [$req, 'string', 'max:255'],
             'phone' => [$req, 'string', 'regex:/^[0-9+\-\s]{8,20}$/'],
-            'province' => [$req, 'string', 'max:100'],
+            'province' => [$req, 'string', Rule::in(array_keys(config('provinces')))],
             'city' => [$req, 'string', 'max:100'],
             'district' => [$req, 'string', 'max:100'],
             'postal_code' => [$req, 'digits:5'],
@@ -36,6 +37,7 @@ class AddressRequest extends FormRequest
             'phone.required' => 'Nomor telepon wajib diisi.',
             'phone.regex' => 'Format nomor telepon tidak valid.',
             'province.required' => 'Provinsi wajib diisi.',
+            'province.in' => 'Provinsi tidak dikenal. Pilih provinsi dari daftar.',
             'city.required' => 'Kota/kabupaten wajib diisi.',
             'district.required' => 'Kecamatan wajib diisi.',
             'postal_code.digits' => 'Kode pos harus 5 digit angka.',

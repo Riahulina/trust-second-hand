@@ -40,10 +40,13 @@ class SellerStorePageController extends Controller
             'store_name' => ['required', 'string', 'max:255'],
             'store_description' => ['nullable', 'string'],
             'store_phone' => ['nullable', 'string', 'max:20'],
-            'city' => ['nullable', 'string', 'max:255'],
+            'city' => ['required', 'string', 'max:255'],
+            'province' => ['required', 'string', \Illuminate\Validation\Rule::in(array_keys(config('provinces')))],
             'store_logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ], [
             'store_name.required' => 'Nama toko wajib diisi.',
+            'city.required' => 'Kota asal pengiriman wajib diisi.',
+            'province.required' => 'Provinsi asal pengiriman wajib dipilih.',
             'store_logo.image' => 'File logo harus berupa gambar.',
             'store_logo.mimes' => 'Logo harus berformat JPG, JPEG, PNG, atau WEBP.',
             'store_logo.max' => 'Ukuran logo maksimal 2 MB.',
@@ -64,7 +67,8 @@ class SellerStorePageController extends Controller
             'store_slug' => $slug,
             'store_description' => $validated['store_description'] ?? null,
             'store_phone' => $validated['store_phone'] ?? null,
-            'city' => $validated['city'] ?? null,
+            'city' => $validated['city'],
+            'province' => $validated['province'],
         ];
 
         if ($request->hasFile('store_logo')) {

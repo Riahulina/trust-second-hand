@@ -23,7 +23,8 @@ class RegisterRequest extends FormRequest
             'role' => ['required', Rule::in(['buyer', 'seller'])],
             // wajib hanya jika mendaftar sebagai penjual
             'store_name' => ['required_if:role,seller', 'nullable', 'string', 'max:255'],
-            'city' => ['nullable', 'string', 'max:255'],
+            'city' => ['required_if:role,seller', 'nullable', 'string', 'max:255'],
+            'province' => ['required_if:role,seller', 'nullable', 'string', Rule::in(array_keys(config('provinces')))],
         ];
     }
 
@@ -39,6 +40,9 @@ class RegisterRequest extends FormRequest
             'role.required' => 'Role wajib dipilih.',
             'role.in' => 'Role hanya boleh buyer atau seller.',
             'store_name.required_if' => 'Nama toko wajib diisi untuk penjual.',
+            'city.required_if' => 'Kota asal pengiriman wajib diisi untuk penjual.',
+            'province.required_if' => 'Provinsi asal pengiriman wajib diisi untuk penjual.',
+            'province.in' => 'Provinsi tidak dikenal. Pilih provinsi dari daftar.',
         ];
     }
 }

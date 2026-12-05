@@ -244,6 +244,20 @@
 
                 <div>
                     <label class="mb-2 block text-sm font-bold text-slate-700">
+                        Provinsi Asal Pengiriman
+                    </label>
+
+                    <select name="province" required
+                        class="w-full rounded-xl border border-rose-100 bg-[#fff9fa]/40 px-4 py-3 text-sm text-slate-800 outline-none transition focus:border-[#d92638] focus:bg-white focus:ring-2 focus:ring-rose-100">
+                        <option value="">Pilih provinsi</option>
+                        @foreach (array_keys(config('provinces')) as $prov)
+                            <option value="{{ $prov }}" @selected(old('province', $profile->province) === $prov)>{{ $prov }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <label class="mb-2 block text-sm font-bold text-slate-700">
                         Kota Asal Pengiriman
                     </label>
 

@@ -110,10 +110,23 @@
                         </div>
 
                         <div class="au-group">
-                            <label for="city">Kota <em class="au-opt">(Opsional)</em></label>
+                            <label for="province">Provinsi</label>
+                            <div class="au-field">
+                                <select id="province" name="province" required class="@error('province') au-invalid @enderror" style="width:100%;padding:12px 14px;border:0;background:transparent;">
+                                    <option value="">Pilih provinsi</option>
+                                    @foreach (array_keys(config('provinces')) as $prov)
+                                        <option value="{{ $prov }}" @selected(old('province') === $prov)>{{ $prov }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            @error('province') <span class="au-error">{{ $message }}</span> @enderror
+                        </div>
+
+                        <div class="au-group">
+                            <label for="city">Kota Asal Pengiriman</label>
                             <div class="au-field">
                                 <svg class="au-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/><path d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"/></svg>
-                                <input id="city" type="text" name="city" value="{{ old('city') }}" placeholder="Contoh: Medan" class="@error('city') au-invalid @enderror">
+                                <input id="city" type="text" name="city" required value="{{ old('city') }}" placeholder="Contoh: Medan" class="@error('city') au-invalid @enderror">
                             </div>
                             @error('city') <span class="au-error">{{ $message }}</span> @enderror
                         </div>

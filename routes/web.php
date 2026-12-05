@@ -378,6 +378,9 @@ Route::middleware(['auth', 'verified'])
         Route::post('/checkout', [BuyerCheckoutPageController::class, 'store'])
             ->name('checkout.store');
 
+        Route::post('/checkout/address', [BuyerCheckoutPageController::class, 'storeAddress'])
+            ->name('checkout.address.store');
+
         // Pembayaran QRIS dan Transfer Bank Manual
         Route::get('/transactions/{transaction}/payment', [BuyerPaymentPageController::class, 'show'])
             ->whereNumber('transaction')

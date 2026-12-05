@@ -287,8 +287,8 @@
                             </svg>
                         </span>
                         <p>
-                            Tidak ada ongkir maupun biaya admin.
-                            Total pembayaran hanya harga barang.
+                            Ongkir dan biaya admin dihitung saat checkout
+                            setelah kamu memilih alamat pengiriman.
                         </p>
                     </div>
 

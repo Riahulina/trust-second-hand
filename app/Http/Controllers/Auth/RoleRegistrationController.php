@@ -63,7 +63,12 @@ class RoleRegistrationController extends Controller
             'store_name' => ['required', 'string', 'max:255'],
             'store_description' => ['nullable', 'string', 'max:1000'],
             'store_phone' => ['nullable', 'string', 'max:20'],
-            'city' => ['nullable', 'string', 'max:100'],
+            'city' => ['required', 'string', 'max:100'],
+            'province' => ['required', 'string', \Illuminate\Validation\Rule::in(array_keys(config('provinces')))],
+        ], [
+            'city.required' => 'Kota asal pengiriman wajib diisi.',
+            'province.required' => 'Provinsi asal pengiriman wajib dipilih.',
+            'province.in' => 'Provinsi tidak dikenal. Pilih provinsi dari daftar.',
         ]);
 
         $user = DB::transaction(function () use ($data) {
@@ -80,7 +85,8 @@ class RoleRegistrationController extends Controller
                 'store_slug' => Str::slug($data['store_name']) . '-' . $user->id,
                 'store_description' => $data['store_description'] ?? null,
                 'store_phone' => $data['store_phone'] ?? null,
-                'city' => $data['city'] ?? null,
+                'city' => $data['city'],
+                'province' => $data['province'],
                 'is_store_active' => false,
             ]);
 
